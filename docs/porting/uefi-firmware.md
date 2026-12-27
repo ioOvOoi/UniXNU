@@ -69,6 +69,8 @@ The Android bootloader places the FAT payload in RAM and writes `/chosen/linux,i
 
 Mu-Silicium SEC preserves the incoming FDT address as a `UINT64` in the entry-argument HOB (`DAEE82E6-8090-4E72-BFB9-78C13CD4E359`). `UniXNURamDiskDxe` reads this handoff and publishes Block I/O. DiskIoDxe and the FAT driver expose `EFI_SIMPLE_FILE_SYSTEM_PROTOCOL`, allowing UniXNU to read `\EFI\UniXNU\unixnu.toml` and list its entries.
 
+Boards with an Android vendor ramdisk prefix can set `gUniXNUPkgTokenSpaceGuid.PcdUniXNUPackedInitrdPrefixSize` in the DSC to its measured byte length. A nonzero value accepts a packed volume at offset zero or exactly that offset. Missing or truncated headers stop publication. Zero preserves ordinary FAT and packed volume handling.
+
 If the menu appears without the configured entries, check:
 
 1. `boot/boot.json` reports a nonzero `ramdisk_bytes` value.
@@ -138,6 +140,7 @@ pagesize = 4096
 | Key | Meaning |
 | --- | --- |
 | `boot_shim.requires_kernel_header` | The bootloader checks the ARM64 header at the start of the image |
+| `boot_shim.text_offset` | Optional unsigned 64-bit load offset for a compiled ARM64 Image header. Omitting it keeps the original header. The firmware copy destination stays unchanged. |
 | `uefi_fd.base` | Physical address where the firmware volume is loaded |
 | `uefi_fd.size` | Exact firmware volume size |
 | `boot_image_kernel.kernel_compression` | Compression of the shim and firmware volume |

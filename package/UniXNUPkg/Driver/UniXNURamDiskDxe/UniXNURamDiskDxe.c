@@ -11,10 +11,12 @@
 #include <Library/FdtLib.h>
 #include <Library/HobLib.h>
 #include <Library/MemoryAllocationLib.h>
+#include <Library/PcdLib.h>
 #include <Library/UefiBootServicesTableLib.h>
 #include <Protocol/BlockIo.h>
 #include <Protocol/DevicePath.h>
 #include <Protocol/Decompress.h>
+#include "PackedInitrd.h"
 
 // Mu-Silicium SEC stores the incoming x0 value in this HOB as a UINT64.
 STATIC CONST EFI_GUID mEntryArgHobGuid = {
@@ -63,7 +65,6 @@ STATIC VOID                     *mScratch;
 STATIC UINT32                   mScratchBytes;
 STATIC UINT32                   mCachedChunk = MAX_UINT32;
 
-#define PACKED_HEADER_SIZE  24
 #define PACKED_CHUNK_SIZE   (1024 * 1024)
 
 STATIC
@@ -244,6 +245,22 @@ PublishInitrd (
   if (End <= Start) {
     DEBUG ((DEBUG_ERROR, "UNIXNURAMDISK: empty initrd 0x%lx-0x%lx\n", Start, End));
     return;
+  }
+
+  if (FixedPcdGet32 (PcdUniXNUPackedInitrdPrefixSize) != 0) {
+    CONST UINT8  *Packed;
+
+    Packed = PackedInitrdStart (
+               (CONST UINT8 *)(UINTN)Start,
+               (UINTN)(End - Start),
+               FixedPcdGet32 (PcdUniXNUPackedInitrdPrefixSize)
+               );
+    if (Packed == NULL) {
+      DEBUG ((DEBUG_ERROR, "UNIXNURAMDISK: no packed volume at configured boundary\n"));
+      return;
+    }
+
+    Start = (UINT64)(UINTN)Packed;
   }
 
   mRamBase = (UINT8 *)(UINTN)Start;

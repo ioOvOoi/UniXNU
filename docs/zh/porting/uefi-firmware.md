@@ -68,6 +68,8 @@ Android bootloader 将 FAT 负载放入 RAM，并把地址写入固件 FDT 的 `
 
 Mu-Silicium SEC 把传入的 FDT 地址以 `UINT64` 保存到入口参数 HOB（`DAEE82E6-8090-4E72-BFB9-78C13CD4E359`）。`UniXNURamDiskDxe` 读取该交接并发布 Block I/O。DiskIoDxe 和 FAT 驱动提供 `EFI_SIMPLE_FILE_SYSTEM_PROTOCOL`，供 UniXNU 读取 `\EFI\UniXNU\unixnu.toml` 并列出其中的启动项。
 
+若引导器在压缩卷前拼接 Android 厂商内存盘，可在 DSC 中将 `gUniXNUPkgTokenSpaceGuid.PcdUniXNUPackedInitrdPrefixSize` 设为实测前缀字节数。非零时只接受起点或指定偏移上的压缩卷。卷头缺失或截断时停止发布。默认值零保留普通 FAT 卷及压缩卷的原处理逻辑。
+
 菜单出现但缺少配置中的启动项时，依次检查：
 
 1. `boot/boot.json` 的 `ramdisk_bytes` 大于零。
@@ -137,6 +139,7 @@ pagesize = 4096
 | 键 | 含义 |
 | --- | --- |
 | `boot_shim.requires_kernel_header` | bootloader 检查镜像开头的 ARM64 header |
+| `boot_shim.text_offset` | 可选的 ARM64 Image 相对装载偏移（无符号 64 位整数）。仅用于带头的源码构建。省略时沿用原始头字段。该值不改变固件卷的目标地址。 |
 | `uefi_fd.base` | 固件卷加载物理地址 |
 | `uefi_fd.size` | 固件卷精确大小 |
 | `boot_image_kernel.kernel_compression` | shim 和固件卷的压缩方式 |
