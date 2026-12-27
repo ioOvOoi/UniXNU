@@ -77,9 +77,8 @@ defaults:
 
 jobs:
   build:
-    # Pinned: macos-latest moves between images (macos-15 had an Xcode whose clang rejects the warning options the
-    # build passes with -Werror). macos-26 is arm64 and carries the Xcode 26 line the build is developed with.
-    runs-on: macos-26
+    # ARM64 托管机紧缺时，用相同版本的 Xcode 在标准 Intel Mac 上交叉编译 Y700 的 ARM64 内核。
+    runs-on: macos-26-intel
     timeout-minutes: 360
     env:
       DEVELOPER_DIR: /Applications/Xcode_${{ inputs.xcode }}.app/Contents/Developer
