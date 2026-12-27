@@ -136,6 +136,25 @@ class BootTemplate(unittest.TestCase):
                     cli.cmd_bootimg(ctx)
                     self.assertEqual(build.call_args.args[3], expected)
 
+    def test_volume_declared_size_and_end_marker(self):
+        content = bytes(range(256)) * 63
+        packed = lzma.compress(content, format=lzma.FORMAT_ALONE)
+        self.assertEqual(template.expand_volume(packed), content)
+        sized = packed[:5] + struct.pack('<Q', len(content)) + packed[13:]
+        self.assertEqual(template.expand_volume(sized), content)
+        for size in (len(content) - 1, len(content) + 1, template.MAX_FV + 1):
+            with self.subTest(size=size), self.assertRaises(Error):
+                template.expand_volume(packed[:5] + struct.pack('<Q', size) + packed[13:])
+
+    def test_volume_rejects_incomplete_and_trailing_input(self):
+        content = b'firmware' * 100
+        packed = lzma.compress(content, format=lzma.FORMAT_ALONE)
+        sized = packed[:5] + struct.pack('<Q', len(content)) + packed[13:]
+        for data in (packed, sized):
+            for invalid in (data[:12], data[:-5], data + b'\0', data + packed):
+                with self.subTest(size=data[5:13], length=len(invalid)), self.assertRaises(Error):
+                    template.expand_volume(invalid)
+
     def test_larger_loader_preserves_every_other_module(self):
         source = firmware()
         updated, report = template.replace_loader(source, b'MZ' + b'new' * 4000, LOADER)
