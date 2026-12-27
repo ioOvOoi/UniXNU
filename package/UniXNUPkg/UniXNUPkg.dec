@@ -50,3 +50,6 @@
 
   ## ASCII model name reported by menu plugins that export device files.
   gUniXNUPkgTokenSpaceGuid.PcdUniXNUDeviceModel|"UniXNU"|VOID*|0x00000004
+
+  ## 平台内存盘前缀的精确字节数。零保留原有的块设备处理逻辑。
+  gUniXNUPkgTokenSpaceGuid.PcdUniXNUPackedInitrdPrefixSize|0|UINT32|0x00000005

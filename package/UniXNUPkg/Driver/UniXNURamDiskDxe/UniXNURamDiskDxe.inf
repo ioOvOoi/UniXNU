@@ -8,9 +8,11 @@
 
 [Sources]
   UniXNURamDiskDxe.c
+  PackedInitrd.h
 
 [Packages]
   MdePkg/MdePkg.dec
+  UniXNUPkg/UniXNUPkg.dec
 
 [LibraryClasses]
   BaseLib
@@ -19,8 +21,12 @@
   FdtLib
   HobLib
   MemoryAllocationLib
+  PcdLib
   UefiBootServicesTableLib
   UefiDriverEntryPoint
+
+[FixedPcd]
+  gUniXNUPkgTokenSpaceGuid.PcdUniXNUPackedInitrdPrefixSize
 
 [Protocols]
   gEfiBlockIoProtocolGuid                       ## PRODUCES
