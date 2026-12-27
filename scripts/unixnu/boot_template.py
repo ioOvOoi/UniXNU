@@ -69,6 +69,37 @@ def fv_files(data, offset=0):
     return header, length, files
 
 
+def expand_volume(data):
+    """保留 UEFI 所需的长度字段，并兼容同时带有结束标记的 LZMA 卷。"""
+    if len(data) < 13:
+        raise Error('truncated compressed firmware volume')
+    declared = int.from_bytes(data[5:13], 'little')
+    known = declared != 0xffffffffffffffff
+    if known and declared > MAX_FV:
+        raise Error('compressed firmware volume exceeds bounds')
+
+    def decode(blob):
+        decoder = lzma.LZMADecompressor(format=lzma.FORMAT_ALONE, memlimit=MAX_FV * 2)
+        expanded = decoder.decompress(blob, max_length=(declared if known else MAX_FV) + 1)
+        if not decoder.eof or decoder.unused_data or len(expanded) > MAX_FV:
+            raise Error('compressed firmware volume exceeds bounds or has trailing data')
+        if known and len(expanded) != declared:
+            raise Error('compressed firmware volume size mismatch')
+        return expanded
+
+    try:
+        try:
+            return decode(data)
+        except lzma.LZMAError:
+            if not known:
+                raise
+            # 部分 liblzma 不接受长度与结束标记并存。仅在解码副本中恢复未知长度，
+            # 要求完整结束标记，仍用原始长度限制并核对输出。
+            return decode(data[:5] + b'\xff' * 8 + data[13:])
+    except lzma.LZMAError as error:
+        raise Error(f'invalid compressed firmware volume: {error}') from error
+
+
 def compressed_volume(firmware):
     _, _, root = fv_files(firmware)
     found = []
@@ -81,13 +112,7 @@ def compressed_volume(firmware):
             data_at = struct.unpack_from('<H', section, 20)[0]
             if data_at != 24:
                 raise Error('unsupported compressed firmware section header')
-            try:
-                decoder = lzma.LZMADecompressor(format=lzma.FORMAT_ALONE, memlimit=MAX_FV * 2)
-                expanded = decoder.decompress(section[data_at:], max_length=MAX_FV + 1)
-            except lzma.LZMAError as error:
-                raise Error(f'invalid compressed firmware volume: {error}') from error
-            if len(expanded) > MAX_FV or not decoder.eof or decoder.unused_data:
-                raise Error('compressed firmware volume exceeds bounds or has trailing data')
+            expanded = expand_volume(section[data_at:])
             volumes = [(at, content) for at, kind, content in sections(expanded, 0, len(expanded)) if kind == 0x17]
             if len(volumes) != 1 or volumes[0][0] != 4 or expanded[:4] != b'\x04\0\0\x19':
                 raise Error('unsupported nested firmware volume layout')
