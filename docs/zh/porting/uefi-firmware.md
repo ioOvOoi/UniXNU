@@ -137,6 +137,7 @@ pagesize = 4096
 | 键 | 含义 |
 | --- | --- |
 | `boot_shim.requires_kernel_header` | bootloader 检查镜像开头的 ARM64 header |
+| `boot_shim.text_offset` | 可选的 ARM64 Image 相对装载偏移（无符号 64 位整数）。仅用于带头的源码构建。省略时沿用原始头字段。该值不改变固件卷的目标地址。 |
 | `uefi_fd.base` | 固件卷加载物理地址 |
 | `uefi_fd.size` | 固件卷精确大小 |
 | `boot_image_kernel.kernel_compression` | shim 和固件卷的压缩方式 |

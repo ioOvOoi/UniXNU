@@ -138,6 +138,7 @@ pagesize = 4096
 | Key | Meaning |
 | --- | --- |
 | `boot_shim.requires_kernel_header` | The bootloader checks the ARM64 header at the start of the image |
+| `boot_shim.text_offset` | Optional unsigned 64-bit load offset for a compiled ARM64 Image header. Omitting it keeps the original header. The firmware copy destination stays unchanged. |
 | `uefi_fd.base` | Physical address where the firmware volume is loaded |
 | `uefi_fd.size` | Exact firmware volume size |
 | `boot_image_kernel.kernel_compression` | Compression of the shim and firmware volume |

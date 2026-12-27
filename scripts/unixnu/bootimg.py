@@ -42,6 +42,15 @@ def compile_shim(uefi, base, size, requires_header, scratch):
     return shim
 
 
+def shim_with_offset(shim, offset):
+    """仅改 ARM64 Image 的装载偏移，保留 BootShim 自拷贝的物理地址和长度。"""
+    if type(offset) is not int or not 0 <= offset < 1 << 64:
+        raise Error('boot_shim.text_offset must be an unsigned 64-bit integer')
+    if len(shim) < 64 or shim[56:60] != b'ARM\x64':
+        raise Error('boot_shim.text_offset requires an ARM64 Image header')
+    return shim[:8] + struct.pack('<Q', offset) + shim[16:]
+
+
 def patch_dtb(dtb, nodes, scratch):
     """Add device-tree nodes the stock bootloader expects (board.toml [[bootimg.dtb_node]])."""
     if not nodes:
@@ -75,6 +84,9 @@ def build(ctx, uefi, fd, dtb, ramdisk=None, output=None):
     log('bootimg')
     image, base, size, requires_header, config = settings(ctx, uefi)
     template = ctx.board.get('bootimg', {}).get('template')
+    text_offset = config.get('boot_shim', {}).get('text_offset')
+    if text_offset is not None and (template or not requires_header):
+        raise Error('boot_shim.text_offset requires a compiled shim with an ARM64 Image header')
     append_dtb = bool(image.get('append_dtb', True))
     mkbootimg = uefi / 'Resources/Scripts/mkbootimg.py'
     if not mkbootimg.is_file():
@@ -100,6 +112,8 @@ def build(ctx, uefi, fd, dtb, ramdisk=None, output=None):
             log('bootimg: using qualified firmware transport with the current DarwinBoot loader')
         else:
             shim = compile_shim(uefi, base, size, requires_header, scratch)
+            if text_offset is not None:
+                shim = shim_with_offset(shim, text_offset)
             if append_dtb:
                 tree = patch_dtb(Path(dtb).read_bytes(), ctx.board.get('bootimg', {}).get('dtb_node', []), scratch)
                 if tree[:4] != b'\xd0\x0d\xfe\xed' or struct.unpack_from('>I', tree, 4)[0] != len(tree):
